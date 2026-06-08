@@ -19,6 +19,9 @@ class OrderCreationFrame(ttk.Frame):
         self._build_items_section()
         self._build_buttons()
 
+    def refresh(self):
+        self._refresh_product_list()
+
     def _build_form(self):
         header = ttk.Frame(self)
         header.pack(fill=tk.X, padx=20, pady=(20, 10))

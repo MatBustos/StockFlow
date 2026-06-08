@@ -40,13 +40,11 @@ def main():
 
     from gui.app import StockFlowApp
     from database.db_manager import DatabaseManager
-    from data.sample_data import populate_sample_data
 
     db_path = str(base_dir / "stockflow.db")
     db = DatabaseManager(db_path)
     conn = db.connect()
     db.initialize_schema()
-    populate_sample_data(conn)
     db.close()
 
     app = StockFlowApp(db_path)
