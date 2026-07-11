@@ -167,7 +167,7 @@ class StockFlowApp:
                 ft.Container(
                     content=ft.Row([
                         ft.Icon(ft.Icons.CIRCLE, size=6, color=COLORS["success"]),
-                        ft.Text("v1.0.0", size=11, color=COLORS["text_secondary"]),
+                        ft.Text("v1.3.0", size=11, color=COLORS["text_secondary"]),
                     ], spacing=8),
                     padding=ft.Padding(20, 14, 20, 14),
                 ),
