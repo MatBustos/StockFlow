@@ -84,26 +84,20 @@ class StockFlowApp:
         page.add(splash)
         page.update()
 
-        import asyncio
-
-        async def _finish_loading():
-            await asyncio.sleep(1.0)
-            self.db = DatabaseManager("stockflow.db")
-            self.db.initialize_schema()
-            self.product_repo = ProductRepository(self.db)
-            self.order_repo = OrderRepository(self.db)
-            self.category_repo = CategoryRepository(self.db)
-            self.expense_repo = ExpenseRepository(self.db)
-            self.product_service = ProductService(self.product_repo, self.category_repo)
-            self.order_service = OrderService(self.order_repo, self.product_repo)
-            self.balance_service = BalanceService(self.expense_repo, self.order_repo)
-            self.report_service = ReportService(self.product_service, self.order_service)
-            self._build_ui()
-            page.clean()
-            self._page_add_ui()
-            self._show_view("panel")
-
-        page.run_task(_finish_loading)
+        self.db = DatabaseManager("stockflow.db")
+        self.db.initialize_schema()
+        self.product_repo = ProductRepository(self.db)
+        self.order_repo = OrderRepository(self.db)
+        self.category_repo = CategoryRepository(self.db)
+        self.expense_repo = ExpenseRepository(self.db)
+        self.product_service = ProductService(self.product_repo, self.category_repo)
+        self.order_service = OrderService(self.order_repo, self.product_repo)
+        self.balance_service = BalanceService(self.expense_repo, self.order_repo)
+        self.report_service = ReportService(self.product_service, self.order_service)
+        self._build_ui()
+        page.clean()
+        self._page_add_ui()
+        self._show_view("panel")
 
     def _build_ui(self):
         self._status = ft.Text("", size=12, color=COLORS["text_secondary"])

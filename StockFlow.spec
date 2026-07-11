@@ -44,5 +44,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='pictures/buho.ico',
+    icon=r'G:\Proyectos\algo\stockflow\pictures\buho.ico',
 )
