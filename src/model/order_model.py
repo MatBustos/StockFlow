@@ -14,7 +14,8 @@ class CartLine:
     extras: dict
     unit_price: float
     quantity: int = 1
-    bundle: list = field(default_factory=list)  # ítems de una promo (para descontar)
+    bundle: list = field(default_factory=list)  # ítems de una promo
+    consumption: list = field(default_factory=list)  # congelado: [{supply_id, quantity}]
 
     @property
     def total_price(self):
@@ -35,6 +36,19 @@ class Order:
     def total_price(self):
         return sum(line.total_price for line in self.lines)
 
+    def consumption_total(self):
+        """Insumos consumidos por todo el pedido (lo que hay que devolver)."""
+        totals = {}
+        for line in self.lines:
+            for entry in line.consumption:
+                totals[entry["supply_id"]] = (
+                    totals.get(entry["supply_id"], 0) + entry["quantity"]
+                )
+        return [
+            {"supply_id": supply_id, "quantity": quantity}
+            for supply_id, quantity in totals.items()
+        ]
+
 
 ejemplo_order = [
     Order(
@@ -50,6 +64,13 @@ ejemplo_order = [
                 extras={"Cheddar": 2},
                 unit_price=9200,
                 quantity=2,
+                consumption=[
+                    {"supply_id": 1, "quantity": 600},
+                    {"supply_id": 2, "quantity": 2},
+                    {"supply_id": 3, "quantity": 180},
+                    {"supply_id": 4, "quantity": 40},
+                    {"supply_id": 13, "quantity": 300},
+                ],
             ),
             CartLine(
                 name="Gaseosa Coca-Cola",
@@ -57,6 +78,7 @@ ejemplo_order = [
                 extras={},
                 unit_price=2000,
                 quantity=1,
+                consumption=[{"supply_id": 12, "quantity": 1}],
             ),
         ],
         number="PED-20240601-213000-0001",
@@ -74,6 +96,14 @@ ejemplo_order = [
                 extras={"Huevo": 1},
                 unit_price=11800,
                 quantity=1,
+                consumption=[
+                    {"supply_id": 1, "quantity": 450},
+                    {"supply_id": 2, "quantity": 1},
+                    {"supply_id": 5, "quantity": 90},
+                    {"supply_id": 3, "quantity": 90},
+                    {"supply_id": 13, "quantity": 150},
+                    {"supply_id": 6, "quantity": 1},
+                ],
             ),
             CartLine(
                 name="Papas",
@@ -81,6 +111,7 @@ ejemplo_order = [
                 extras={},
                 unit_price=3000,
                 quantity=2,
+                consumption=[{"supply_id": 13, "quantity": 300}],
             ),
         ],
         number="PED-20240602-201500-0002",
@@ -98,6 +129,11 @@ ejemplo_order = [
                 extras={},
                 unit_price=7000,
                 quantity=1,
+                consumption=[
+                    {"supply_id": 9, "quantity": 300},
+                    {"supply_id": 2, "quantity": 1},
+                    {"supply_id": 4, "quantity": 30},
+                ],
             ),
             CartLine(
                 name="Sándwich de milanesa",
@@ -105,6 +141,14 @@ ejemplo_order = [
                 extras={"Huevo": 1},
                 unit_price=7300,
                 quantity=3,
+                consumption=[
+                    {"supply_id": 10, "quantity": 3},
+                    {"supply_id": 2, "quantity": 3},
+                    {"supply_id": 4, "quantity": 60},
+                    {"supply_id": 11, "quantity": 90},
+                    {"supply_id": 6, "quantity": 4},
+                    {"supply_id": 13, "quantity": 450},
+                ],
             ),
         ],
         number="PED-20240603-130500-0003",
@@ -145,6 +189,7 @@ class OrderModel:
         if new_status == "Cancelado" and order.status == "Cancelado":
             raise BusinessError("El pedido ya está cancelado")
         order.status = new_status
+        return order
 
     def _find_order_by_id(self, order_id):
         for order in self.orders:

@@ -7,9 +7,10 @@ from src.view.pages.new_order_page import NewOrderPage
 
 
 class OrderController:
-    def __init__(self, order_model, product_model):
+    def __init__(self, order_model, product_model, supply_model):
         self._product_model = product_model
         self._order_model = order_model
+        self._supply_model = supply_model
 
     def build_new_order_page(self):
         return NewOrderPage(
@@ -33,19 +34,27 @@ class OrderController:
                 "El carrito está vacío. Agrega productos antes de confirmar."
             )
         lines = list(cart.values())
-        self._order_model.add_order(
-            Order(
-                id=self._order_model.next_order_id(),
-                client=client.strip() or "Cliente sin nombre",
-                notes=notes,
-                date=datetime.now().isoformat(sep=" ", timespec="seconds"),
-                status="Pendiente",
-                lines=lines,
-            )
+        for line in lines:
+            line.consumption = self._product_model.line_consumption(line)
+        order = Order(
+            id=self._order_model.next_order_id(),
+            client=client.strip() or "Cliente sin nombre",
+            notes=notes,
+            date=datetime.now().isoformat(sep=" ", timespec="seconds"),
+            status="Pendiente",
+            lines=lines,
         )
+        consumption = order.consumption_total()
+        self._supply_model.consume(consumption)  # D11: descuenta al crear
+        try:
+            self._order_model.add_order(order)
+        except Exception:
+            self._supply_model.restore(consumption)  # no se guardó: se revierte
+            raise
 
     def confirm_order(self, order_id):
         self._order_model.change_order_status(order_id, "Confirmado")
 
     def cancel_order(self, order_id):
-        self._order_model.change_order_status(order_id, "Cancelado")
+        order = self._order_model.change_order_status(order_id, "Cancelado")
+        self._supply_model.restore(order.consumption_total())

@@ -539,6 +539,57 @@ class ProductModel:
         return leaf
 
     # ------------------------------------------------------------------
+    # Consumo congelado por línea de pedido (D10 + D11)
+    # ------------------------------------------------------------------
+    def line_consumption(self, line):
+        """Insumos que consume una línea, calculados al momento de vender.
+
+        Se guardan en el pedido para devolver exactamente lo mismo al cancelar,
+        aunque la receta cambie después.
+        """
+        consumption = {}
+
+        def add(recipe, times):
+            for entry in recipe:
+                supply_id = entry["supply_id"]
+                consumption[supply_id] = (
+                    consumption.get(supply_id, 0) + entry["quantity"] * times
+                )
+
+        if line.bundle:  # promo: explota los productos que incluye
+            for item in line.bundle:
+                leaf = self.find_leaf(item["product_id"], item["variant"])
+                add(leaf.recipe, item["quantity"])
+        else:
+            product = self._find_product_by_name(line.name)
+            leaf = self.leaf_labels(product).get(line.variant)
+            if leaf is None:
+                raise BusinessError(
+                    f"La opción '{line.variant}' no existe en '{line.name}'."
+                )
+            add(leaf.recipe, 1)
+
+        for extra_name, extra_quantity in line.extras.items():
+            add(self._find_extra_by_name(extra_name).recipe, extra_quantity)
+
+        return [
+            {"supply_id": supply_id, "quantity": quantity * line.quantity}
+            for supply_id, quantity in consumption.items()
+        ]
+
+    def _find_product_by_name(self, name):
+        for product in self.products:
+            if normalize_text(product.name) == normalize_text(name):
+                return product
+        raise BusinessError(f"El producto '{name}' ya no existe.")
+
+    def _find_extra_by_name(self, name):
+        for extra in self._extras:
+            if normalize_text(extra.name) == normalize_text(name):
+                return extra
+        raise BusinessError(f"El extra '{name}' ya no existe.")
+
+    # ------------------------------------------------------------------
     # Internos
     # ------------------------------------------------------------------
     @staticmethod

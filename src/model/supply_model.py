@@ -2,7 +2,8 @@ from src.utils.formatters import qty
 from dataclasses import dataclass
 
 from src.model.product_model import Catalog
-from src.utils.exceptions import BusinessError
+from src.utils.exceptions import BusinessError, InsufficientStockError
+from src.utils.formatters import qty
 from src.utils.text import normalize_text
 
 
@@ -154,6 +155,36 @@ class SupplyModel:
     def update_minimum(self, supply_id, minimum):
         supply = self.get_supply(supply_id)
         supply.minimum = self._validate_amount(minimum, "El mínimo")
+
+    # ------------------------------------------------------------------
+    # Consumo de stock (D11): se descuenta al crear y se revierte al cancelar
+    # ------------------------------------------------------------------
+    def validate_consumption(self, consumption):
+        """Rechaza el consumo si no alcanza el stock de algún insumo."""
+        problems = []
+        for entry in consumption:
+            supply = self.get_supply(entry["supply_id"])
+            needed = entry["quantity"]
+            if supply.stock < needed:
+                problems.append(
+                    f"{supply.name}: hay {qty(supply.stock)} {supply.unit} "
+                    f"y se necesitan {qty(needed)}"
+                )
+        if problems:
+            raise InsufficientStockError(
+                "Stock insuficiente. " + "; ".join(problems)
+            )
+
+    def consume(self, consumption):
+        """Descuenta el stock. Valida antes de tocar nada."""
+        self.validate_consumption(consumption)
+        for entry in consumption:
+            self.get_supply(entry["supply_id"]).stock -= entry["quantity"]
+
+    def restore(self, consumption):
+        """Devuelve al stock lo consumido (al cancelar un pedido)."""
+        for entry in consumption:
+            self.get_supply(entry["supply_id"]).stock += entry["quantity"]
 
     def set_available(self, supply_id, available):
         self.get_supply(supply_id).available = available

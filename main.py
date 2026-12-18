@@ -10,6 +10,7 @@ from src.model.order_model import OrderModel
 from src.model.product_model import ProductModel
 from src.model.supply_model import SupplyModel
 from src.view.components.sidebar import Sidebar
+from src.view.pages.reports_page import ReportsPage
 
 
 def main(page: ft.Page):
@@ -18,7 +19,7 @@ def main(page: ft.Page):
     product_model = ProductModel(supply_model)
     order_model = OrderModel()
     home_controller = HomeController(order_model, product_model, supply_model)
-    order_controller = OrderController(order_model, product_model)
+    order_controller = OrderController(order_model, product_model, supply_model)
     menu_controller = MenuController(product_model)
     supply_controller = SupplyController(supply_model)
     inventory_controller = InventoryController(supply_model)
@@ -38,6 +39,8 @@ def main(page: ft.Page):
                 content.content = supply_controller.build_supply_page()
             case "inventario":
                 content.content = inventory_controller.build_inventory_page()
+            case "informes":
+                content.content = ReportsPage()
             case _:
                 content.content = ft.Text(f"Página '{key}' no encontrada", size=24)
 
