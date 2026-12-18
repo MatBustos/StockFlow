@@ -3,25 +3,29 @@ import flet as ft
 from src.config.theme import COLORS
 from src.view.pages.supplies.supply_form_dialog import SupplyFormDialog
 
-NAME_EXPAND = 4
-STOCK_W, MINIMUM_W, STATUS_W, AVAILABLE_W, ACTIONS_W = 140, 120, 130, 110, 100
+CODE_W = 90
+NAME_EXPAND, CATEGORY_EXPAND, DESC_EXPAND = 3, 2, 3
+ACTIONS_W = 100
 
 
 class SuppliesPage(ft.Column):
+    """ABM de insumos: solo el catálogo (lo cualitativo).
+
+    Las cantidades viven en Inventario.
+    """
+
     def __init__(self, supply_controller):
         super().__init__(expand=True, spacing=16)
         self._supply_controller = supply_controller
-
         self._search = ft.TextField(
-            hint_text="Buscar por nombre...",
             label="Buscar",
             expand=True,
             color=COLORS["text"],
-            on_change=lambda e: self._apply_filter(),
+            on_change=lambda e: self._apply_filters(),
         )
         self._list = ft.ListView(expand=True, spacing=8)
         self._empty = ft.Text(
-            "No hay insumos registrados",
+            "No se encontraron insumos",
             size=16,
             weight=ft.FontWeight.BOLD,
             color=COLORS["accent"],
@@ -29,21 +33,14 @@ class SuppliesPage(ft.Column):
         self._fill_list()
 
         self.controls = [
-            ft.Text(
-                "Insumos",
-                size=24,
-                weight=ft.FontWeight.BOLD,
-                color=COLORS["text"],
-            ),
             ft.Row(
                 [
                     self._search,
                     ft.FilledButton(
-                        "Nuevo Insumo",
+                        "Nuevo insumo",
                         icon=ft.Icons.ADD,
                         style=ft.ButtonStyle(
-                            bgcolor=COLORS["primary"],
-                            color=COLORS["surface"],
+                            color=COLORS["text"], bgcolor=COLORS["primary"]
                         ),
                         on_click=lambda e: self._open_form(),
                     ),
@@ -58,23 +55,19 @@ class SuppliesPage(ft.Column):
     def _header(self):
         def label(text):
             return ft.Text(
-                text,
-                size=16,
-                weight=ft.FontWeight.BOLD,
-                color=COLORS["accent"],
+                text, size=12, weight=ft.FontWeight.BOLD, color=COLORS["accent"]
             )
 
         return ft.Container(
-            padding=ft.Padding(12, 0, 12, 0),
+            padding=ft.Padding(left=12, top=0, right=12, bottom=0),
             content=ft.Row(
                 [
+                    ft.Container(label("CÓDIGO"), width=CODE_W),
                     ft.Container(label("INSUMO"), expand=NAME_EXPAND),
-                    ft.Container(label("STOCK"), width=STOCK_W),
-                    ft.Container(label("MÍNIMO"), width=MINIMUM_W),
-                    ft.Container(label("ESTADO"), width=STATUS_W),
-                    ft.Container(label("DISPONIBLE"), width=AVAILABLE_W),
+                    ft.Container(label("CATEGORÍA"), expand=CATEGORY_EXPAND),
+                    ft.Container(label("DESCRIPCIÓN"), expand=DESC_EXPAND),
                     ft.Container(label("ACCIONES"), width=ACTIONS_W),
-                ],
+                ]
             ),
         )
 
@@ -87,24 +80,17 @@ class SuppliesPage(ft.Column):
         self._fill_list()
         self.update()
 
-    @staticmethod
-    def _status(supply):
-        """(texto, color de fondo, color de texto) según el stock."""
-        if supply.stock <= 0:
-            return "SIN STOCK", COLORS["error"], COLORS["surface"]
-        if supply.stock <= supply.minimum:
-            return "STOCK BAJO", COLORS["secondary"], COLORS["surface"]
-        return "OK", COLORS["primary"], COLORS["text"]
-
     def _supply_row(self, supply):
-        text, pill_bg, pill_fg = self._status(supply)
         return ft.Container(
             padding=12,
             border_radius=8,
             bgcolor=COLORS["surface"],
-            opacity=1 if supply.available else 0.5,
             content=ft.Row(
                 [
+                    ft.Container(
+                        ft.Text(supply.code, color=COLORS["accent"]),
+                        width=CODE_W,
+                    ),
                     ft.Container(
                         ft.Text(
                             supply.name,
@@ -114,39 +100,12 @@ class SuppliesPage(ft.Column):
                         expand=NAME_EXPAND,
                     ),
                     ft.Container(
-                        ft.Text(
-                            f"{supply.stock:.10g} {supply.unit}",
-                            color=COLORS["text"],
-                        ),
-                        width=STOCK_W,
+                        ft.Text(supply.category or "—", color=COLORS["accent"]),
+                        expand=CATEGORY_EXPAND,
                     ),
                     ft.Container(
-                        ft.Text(
-                            f"{supply.minimum:.10g} {supply.unit}",
-                            color=COLORS["accent"],
-                        ),
-                        width=MINIMUM_W,
-                    ),
-                    ft.Container(
-                        ft.Container(
-                            padding=ft.Padding(left=10, top=4, right=10, bottom=4),
-                            border_radius=20,
-                            bgcolor=pill_bg,
-                            content=ft.Text(
-                                text,
-                                size=12,
-                                weight=ft.FontWeight.BOLD,
-                                color=pill_fg,
-                            ),
-                        ),
-                        width=STATUS_W,
-                    ),
-                    ft.Container(
-                        ft.Switch(
-                            value=supply.available,
-                            on_change=lambda e: self._toggle(supply, e.control.value),
-                        ),
-                        width=AVAILABLE_W,
+                        ft.Text(supply.description or "—", color=COLORS["accent"]),
+                        expand=DESC_EXPAND,
                     ),
                     ft.Row(
                         [
@@ -169,15 +128,20 @@ class SuppliesPage(ft.Column):
             ),
         )
 
-    def _toggle(self, supply, available):
-        self._supply_controller.set_available(supply.id, available)
-        self._apply_filters()
-
     def _open_form(self, supply=None):
-        self.page.show_dialog(SupplyFormDialog(self._save_supply, supply))
+        self.page.show_dialog(
+            SupplyFormDialog(
+                self._save_supply,
+                self._supply_controller.get_categories,
+                self._supply_controller.update_categories,
+                supply,
+            )
+        )
 
-    def _save_supply(self, supply_id, name, unit, stock, minimum):
-        self._supply_controller.save_supply(supply_id, name, unit, stock, minimum)
+    def _save_supply(self, supply_id, name, category, description):
+        self._supply_controller.save_supply(
+            supply_id, name, category, description
+        )
         self._apply_filters()
 
     def _confirm_delete(self, supply):
@@ -187,7 +151,7 @@ class SuppliesPage(ft.Column):
                 bgcolor=COLORS["surface"],
                 title=ft.Text(f"Eliminar {supply.name}", color=COLORS["text"]),
                 content=ft.Text(
-                    "Los pedidos anteriores no se modifican. ¿Desea continuar?",
+                    "Las recetas que lo usen dejarán de ser válidas. ¿Desea continuar?",
                     color=COLORS["text"],
                 ),
                 actions=[

@@ -28,7 +28,7 @@ class CatalogDialog(ft.AlertDialog):
                 [
                     self._rows,
                     ft.TextButton(
-                        "+ Agregar categoría",
+                        " Agregar categoría",
                         icon=ft.Icons.ADD,
                         on_click=lambda e: self._add_row(),
                     ),

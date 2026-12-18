@@ -479,13 +479,19 @@ class ProductModel:
     # Disponibilidad derivada del stock (idea 7)
     # ------------------------------------------------------------------
     def _missing(self, recipe):
-        """Insumos faltantes para una receta (vacío = alcanza)."""
-        missing = []
+        """Problemas para producir una receta: insumos inhabilitados o sin stock.
+
+        Devuelve frases listas para mostrar, ej: 'Carne (insumo inhabilitado)'.
+        """
+        problems = []
         for item in recipe:
             supply = self._supplies_model.get_supply(item["supply_id"])
-            if supply.stock < (item.get("quantity") or 0):
-                missing.append(supply.name)
-        return missing
+            quantity = item.get("quantity") or 0
+            if not supply.available:
+                problems.append(f"{supply.name} (insumo inhabilitado)")
+            elif supply.stock < quantity:
+                problems.append(f"{supply.name} (stock insuficiente)")
+        return problems
 
     def missing_supplies(self, option):
         return self._missing(option.recipe)

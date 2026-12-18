@@ -2,6 +2,7 @@ import flet as ft
 
 from src.config.window import configure_window
 from src.controller.home_controller import HomeController
+from src.controller.inventory_controller import InventoryController
 from src.controller.menu_controller import MenuController
 from src.controller.order_controller import OrderController
 from src.controller.supply_controller import SupplyController
@@ -20,6 +21,7 @@ def main(page: ft.Page):
     order_controller = OrderController(order_model, product_model)
     menu_controller = MenuController(product_model)
     supply_controller = SupplyController(supply_model)
+    inventory_controller = InventoryController(supply_model)
     content = ft.Container(expand=True, padding=30)
 
     def show(key):
@@ -34,6 +36,8 @@ def main(page: ft.Page):
                 content.content = menu_controller.build_menu_page()
             case "insumos":
                 content.content = supply_controller.build_supply_page()
+            case "inventario":
+                content.content = inventory_controller.build_inventory_page()
             case _:
                 content.content = ft.Text(f"Página '{key}' no encontrada", size=24)
 

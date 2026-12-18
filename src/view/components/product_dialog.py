@@ -51,11 +51,14 @@ class ProductDialog(ft.AlertDialog):
         return self._path[-1].children if self._path else self._product.options
 
     def _select(self, option):
-        available, missing = self._availability(option)
+        available, problems = self._availability(option)
         if not available:
-            self._error.value = f"Sin stock de: {', '.join(missing)}"
-            self._error.visible = True
-            self.update()
+            self.page.show_dialog(
+                ft.SnackBar(
+                    ft.Text(f"No se puede usar esta opción: {'; '.join(problems)}"),
+                    bgcolor=COLORS["error"],
+                )
+            )
             return
         self._error.visible = False
         if option.is_leaf:
@@ -119,11 +122,15 @@ class ProductDialog(ft.AlertDialog):
         )
 
     def _option_card(self, option):
-        available, missing = self._availability(option)
+        available, problems = self._availability(option)
         is_leaf = option.is_leaf
 
         if not available:
-            pill, pill_bg, pill_fg = "SIN STOCK", COLORS["error"], COLORS["surface"]
+            pill, pill_bg, pill_fg = (
+                "NO DISPONIBLE",
+                COLORS["error"],
+                COLORS["surface"],
+            )
             icon = ft.Icons.BLOCK
         elif is_leaf and option.price == 0:
             pill, pill_bg, pill_fg = (
@@ -147,14 +154,13 @@ class ProductDialog(ft.AlertDialog):
             padding=16,
             border_radius=16,
             bgcolor=COLORS["surface"],
-            opacity=1 if available else 0.55,
+            opacity=1 if available else 0.75,
             shadow=ft.BoxShadow(
                 blur_radius=10, color="#22000000", offset=ft.Offset(0, 4)
             ),
-            ink=available,
-            on_click=(lambda e, option=option: self._select(option))
-            if available
-            else None,
+            ink=True,
+            on_click=lambda e, option=option: self._select(option),
+            tooltip="; ".join(problems) if problems else None,
             content=ft.Column(
                 [
                     ft.Container(
@@ -216,11 +222,16 @@ class ProductDialog(ft.AlertDialog):
         return rows
 
     def _extra_row(self, extra):
-        available, missing = self._availability(extra)
+        available, problems = self._availability(extra)
         price = "PRECIO ESPECIAL" if extra.price == 0 else f"${extra.price:,.0f}"
+        text = (
+            f"{extra.name} ({price})"
+            if available
+            else f"{extra.name} · {'; '.join(problems)}"
+        )
         return ft.Row(
             [
-                ft.Text(f"{extra.name} ({price})", expand=True, color=COLORS["text"] if available else COLORS["accent"], size=17),
+                ft.Text(text, expand=True, color=COLORS["text"] if available else COLORS["accent"], size=17 if available else 13),
                 ft.IconButton(
                     ft.Icons.REMOVE,
                     visible=available,

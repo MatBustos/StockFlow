@@ -14,11 +14,17 @@ class SupplyController:
     def get_supplies(self, search=""):
         return self._supply_model.get_all_supplies(search)
 
-    def save_supply(self, supply_id, name, unit, stock, minimum):
+    def save_supply(self, supply_id, name, category, description):
         if supply_id is None:
-            self._supply_model.add_supply(name, unit, stock, minimum)
+            self._supply_model.add_supply(name, category, description)
         else:
-            self._supply_model.update_supply(supply_id, name, unit, stock, minimum)
+            self._supply_model.update_supply(supply_id, name, category, description)
+
+    def get_categories(self):
+        return self._supply_model.get_categories()
+
+    def update_categories(self, items):
+        self._supply_model.update_categories(items)
 
     def set_available(self, supply_id, available):
         self._supply_model.set_available(supply_id, available)

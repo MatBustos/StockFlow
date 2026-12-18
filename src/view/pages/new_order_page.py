@@ -117,7 +117,11 @@ class NewOrderPage(ft.Row):
         price = product.min_price
         leaves = product.leaves
         if not available:
-            label, pill_bg, pill_fg = "SIN STOCK", COLORS["error"], COLORS["surface"]
+            label, pill_bg, pill_fg = (
+                "NO DISPONIBLE",
+                COLORS["error"],
+                COLORS["surface"],
+            )
         elif price == 0:
             label, pill_bg, pill_fg = (
                 "PRECIO ESPECIAL",
@@ -141,15 +145,13 @@ class NewOrderPage(ft.Row):
             padding=14,
             border_radius=16,
             bgcolor=COLORS["surface"],
-            opacity=1 if available else 0.55,
+            opacity=1 if available else 0.75,
             shadow=ft.BoxShadow(
                 blur_radius=10, color="#22000000", offset=ft.Offset(0, 4)
             ),
-            ink=available,
-            on_click=(lambda e, product=product: self._select_product(product))
-            if available
-            else None,
-            tooltip=f"Faltan {', '.join(missing)}" if missing else None,
+            ink=True,
+            on_click=lambda e, product=product: self._select_product(product),
+            tooltip="; ".join(missing) if missing else None,
             content=ft.Column(
                 [
                     ft.Container(
@@ -188,6 +190,10 @@ class NewOrderPage(ft.Row):
     # Selección
     # ------------------------------------------------------------------
     def _select_product(self, product):
+        available, problems = self._availability(product)
+        if not available:
+            self._alert(f"No se puede usar este producto: {'; '.join(problems)}")
+            return
         if len(product.leaves) > 1 or product.extra_ids:
             self.page.show_dialog(
                 ProductDialog(product, self._extras, self._availability, self._add_item)
@@ -195,6 +201,11 @@ class NewOrderPage(ft.Row):
         else:
             leaf = product.leaves[0]
             self._add_item(product.name, leaf.name, {}, leaf.price)
+
+    def _alert(self, message):
+        self.page.show_dialog(
+            ft.SnackBar(ft.Text(message), bgcolor=COLORS["error"])
+        )
 
     def _select_promo(self):
         self.page.show_dialog(
