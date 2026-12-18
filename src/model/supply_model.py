@@ -139,16 +139,16 @@ class SupplyModel:
         supply = self.get_supply(supply_id)
         amount = self._validate_amount(amount, "La cantidad")
         if mode == "entrada":
-            supply.stock += amount
+            supply.stock = round(supply.stock + amount, 3)
         elif mode == "merma":
             if amount > supply.stock:
                 raise BusinessError(
                     f"La merma supera el stock de '{supply.name}' "
                     f"({qty(supply.stock)} {supply.unit})."
                 )
-            supply.stock -= amount
+            supply.stock = round(supply.stock - amount, 3)
         elif mode == "ajuste":
-            supply.stock = amount
+            supply.stock = round(amount, 3)
         else:
             raise BusinessError(f"Modo de ajuste inválido: {mode}")
         return supply.stock
@@ -185,7 +185,8 @@ class SupplyModel:
     def restore(self, consumption):
         """Devuelve al stock lo consumido (al cancelar un pedido)."""
         for entry in consumption:
-            self.get_supply(entry["supply_id"]).stock += entry["quantity"]
+            supply = self.get_supply(entry["supply_id"])
+            supply.stock = round(supply.stock + entry["quantity"], 3)
 
     def set_available(self, supply_id, available):
         self.get_supply(supply_id).available = available
@@ -198,7 +199,7 @@ class SupplyModel:
             raise BusinessError(f"{label} debe ser un número.")
         if value < 0:
             raise BusinessError(f"{label} no puede ser negativa.")
-        return value
+        return round(value, 3)
 
     def low_stock(self):
         return [s for s in self.supplies if s.available and s.stock <= s.minimum]

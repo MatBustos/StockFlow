@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -158,9 +159,7 @@ ejemplo_order = [
 
 class OrderModel:
     def __init__(self):
-        self.orders = (
-            ejemplo_order.copy()
-        )  # Copia de ejemplo para evitar modificar el original
+        self.orders = deepcopy(ejemplo_order)  # copia profunda: cada instancia es independiente
 
     def add_order(self, order: Order):
         order.number = self.generate_order_number(order.id, order.date)

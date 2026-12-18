@@ -18,10 +18,12 @@ def main(page: ft.Page):
     supply_model = SupplyModel()
     product_model = ProductModel(supply_model)
     order_model = OrderModel()
+    for _order in order_model.get_orders():
+        supply_model.consume(_order.consumption_total())  # historial de ejemplo
     home_controller = HomeController(order_model, product_model, supply_model)
     order_controller = OrderController(order_model, product_model, supply_model)
     menu_controller = MenuController(product_model)
-    supply_controller = SupplyController(supply_model)
+    supply_controller = SupplyController(supply_model, product_model)
     inventory_controller = InventoryController(supply_model)
     content = ft.Container(expand=True, padding=30)
 

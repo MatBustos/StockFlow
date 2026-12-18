@@ -412,13 +412,14 @@ class ProductModel:
 
     def add_extra(self, name, price, category, recipe):
         name, price = self._validate_extra(name, price)
+        recipe = self._validate_recipe(recipe or [], name)
         self._extras.append(
             Extra(
                 self.next_id(self._extras),
                 name,
                 price,
                 (category or "").strip(),
-                self._validate_recipe(recipe or [], name),
+                recipe,
             )
         )
 
@@ -602,6 +603,21 @@ class ProductModel:
                 return extra
         raise BusinessError(f"El extra '{name}' ya no existe.")
 
+    def supply_usage(self, supply_id):
+        """Productos y extras que usan un insumo en su receta."""
+        usage = []
+        for product in self.products:
+            if any(
+                e["supply_id"] == supply_id
+                for leaf in product.leaves
+                for e in leaf.recipe
+            ):
+                usage.append(product.name)
+        for extra in self._extras:
+            if any(e["supply_id"] == supply_id for e in extra.recipe):
+                usage.append(extra.name)
+        return usage
+
     # ------------------------------------------------------------------
     # Internos
     # ------------------------------------------------------------------
@@ -683,6 +699,11 @@ class ProductModel:
                 self._validate_recipe(spec.get("recipe") or [], name)
 
     def _validate_recipe(self, recipe, name):
+        if not recipe:
+            raise BusinessError(
+                f"'{name}' no tiene receta: no se puede saber de qué está hecha. "
+                "Agregale ingredientes con el botón de receta."
+            )
         seen = set()
         result = []
         for item in recipe:

@@ -1,9 +1,11 @@
+from src.utils.exceptions import BusinessError
 from src.view.pages.supplies.supplies_page import SuppliesPage
 
 
 class SupplyController:
-    def __init__(self, supply_model):
+    def __init__(self, supply_model, product_model):
         self._supply_model = supply_model
+        self._product_model = product_model
 
     def get_no_stock_supplies(self):
         return self._supply_model.no_stock_supplies()
@@ -30,4 +32,9 @@ class SupplyController:
         self._supply_model.set_available(supply_id, available)
 
     def delete_supply(self, supply_id):
+        usage = self._product_model.supply_usage(supply_id)
+        if usage:
+            raise BusinessError(
+                f"No se puede borrar el insumo: lo usan {', '.join(usage)}."
+            )
         self._supply_model.delete_supply(supply_id)
