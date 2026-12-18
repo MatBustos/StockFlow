@@ -1,19 +1,31 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.view.components.table_header import SortState, header_cell
 from src.utils.formatters import money
 from src.view.pages.menu.extra_form_dialog import ExtraFormDialog
 
-NAME_EXPAND, PRICE_W, AVAILABLE_W, ACTIONS_W = 4, 120, 100, 100
+NAME_EXPAND, CATEGORY_EXPAND, PRICE_W, AVAILABLE_W, ACTIONS_W = 3, 2, 120, 100, 100
 
 
 class ExtrasPanel(ft.Column):
     def __init__(self, menu_controller):
         super().__init__(expand=True, spacing=16)
         self._menu_controller = menu_controller
+        self._sort = SortState(self._apply_filters)
+        self._category = ft.Dropdown(
+            label="Categoría",
+            value="Todas",
+            width=190,
+            options=[
+                ft.dropdown.Option(c, c)
+                for c in ["Todas", *self._menu_controller.get_categories("extras")]
+            ],
+            on_select=lambda e: self._apply_filters(),
+        )
         self._search = ft.TextField(
             hint_text="Buscar por nombre...",
-            label="Buscar",
+            label="Buscar extra...",
             expand=True,
             color=COLORS["text"],
             on_change=lambda e: self._apply_filters(),
@@ -31,6 +43,7 @@ class ExtrasPanel(ft.Column):
             ft.Row(
                 controls=[
                     self._search,
+                    self._category,
                     ft.FilledButton(
                         "Nuevo Extra",
                         icon=ft.Icons.ADD,
@@ -48,30 +61,34 @@ class ExtrasPanel(ft.Column):
         ]
 
     def _header(self):
-        def label(text):
-            return ft.Text(
-                text,
-                size=16,
-                weight=ft.FontWeight.BOLD,
-                color=COLORS["accent"],
-            )
-
         return ft.Container(
             padding=ft.Padding(left=12, top=0, right=12, bottom=0),
             content=ft.Row(
-                controls=[
-                    ft.Container(label("EXTRA"), expand=NAME_EXPAND),
-                    ft.Container(label("PRECIO"), width=PRICE_W),
-                    ft.Container(label("DISONIBLE"), width=AVAILABLE_W),
-                    ft.Container(label("ACCIONES"), width=ACTIONS_W),
-                ],
+                [
+                    header_cell("EXTRA", "name", self._sort, expand=NAME_EXPAND),
+                    header_cell("CATEGORÍA", "category", self._sort, expand=CATEGORY_EXPAND),
+                    header_cell("PRECIO", "price", self._sort, width=PRICE_W),
+                    header_cell("DISPONIBLE", "available", self._sort, width=AVAILABLE_W),
+                    ft.Container(
+                        ft.Text(
+                            "ACCIONES",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLORS["accent"],
+                        ),
+                        width=ACTIONS_W,
+                    ),
+                ]
             ),
         )
 
     def _fill_list(self):
-        extras = self._menu_controller.get_extras(self._search.value or "")
-        self._list.controls = [self._extra_row(e) for e in extras]
-        self._empty.visible = not extras
+        items = self._menu_controller.get_extras(self._search.value or "")
+        if self._category.value and self._category.value != "Todas":
+            items = [i for i in items if i.category == self._category.value]
+        items = self._sort.apply(items, {"name": lambda i: i.name, "category": lambda i: i.category, "price": lambda i: i.price, "available": lambda i: i.available})
+        self._list.controls = [self._extra_row(i) for i in items]
+        self._empty.visible = not items
 
     def _apply_filters(self):
         self._fill_list()
@@ -90,6 +107,10 @@ class ExtrasPanel(ft.Column):
                             extra.name, weight=ft.FontWeight.BOLD, color=COLORS["text"]
                         ),
                         expand=NAME_EXPAND,
+                    ),
+                    ft.Container(
+                        ft.Text(extra.category or "—", color=COLORS["accent"]),
+                        expand=CATEGORY_EXPAND,
                     ),
                     ft.Container(
                         ft.Text(money(extra.price), color=COLORS["accent"]),

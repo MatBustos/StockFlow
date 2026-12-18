@@ -1,6 +1,8 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.view.components.save_button import refresh_save_button, save_button
+from src.view.components.error_dialog import show_error
 from src.utils.formatters import qty
 from src.model.product_model import ProductModel
 from src.utils.exceptions import BusinessError
@@ -24,6 +26,7 @@ class PromoFormDialog(ft.AlertDialog):
             label="Nombre",
             value=promo.name if promo else "",
             color=COLORS["text"],
+            on_change=lambda e: self._update_button(),
             hint_text="Ej: Promo Pareja",
         )
         self._category = ft.Dropdown(
@@ -38,7 +41,7 @@ class PromoFormDialog(ft.AlertDialog):
             color=COLORS["text"],
         )
         self._rows = ft.Column(tight=True, spacing=4)
-        self._error = ft.Text(color=COLORS["error"], visible=False)
+        self._button = save_button(lambda e: self._save())
         self._refresh()
 
         self.title = ft.Text(
@@ -72,11 +75,10 @@ class PromoFormDialog(ft.AlertDialog):
                     ),
                     self._rows,
                     ft.TextButton(
-                        "+ Agregar producto",
-                        icon=ft.Icons.ADD,
+                        "Agregar producto",
+                        icon=ft.Icons.ADD_CIRCLE,
                         on_click=lambda e: self._add_item(),
                     ),
-                    self._error,
                 ],
                 expand=True,
                 scroll=ft.ScrollMode.AUTO,
@@ -84,17 +86,27 @@ class PromoFormDialog(ft.AlertDialog):
         )
         self.actions = [
             ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
-            ft.FilledButton(
-                "Guardar",
-                style=ft.ButtonStyle(bgcolor=COLORS["primary"], color=COLORS["text"]),
-                on_click=lambda e: self._save(),
-            ),
+            self._button,
         ]
 
     # ------------------------------------------------------------------
     # Render
     # ------------------------------------------------------------------
+    def _valid(self):
+        if not (self._name.value or "").strip():
+            return False
+        try:
+            if float(str(self._price.value).replace(",", ".")) < 0:
+                return False
+        except (TypeError, ValueError):
+            return False
+        return bool(self._items)
+
+    def _update_button(self):
+        refresh_save_button(self._button, self._valid())
+
     def _refresh(self):
+        self._update_button()
         self._rows.controls = [self._row(i) for i in range(len(self._items))]
         if not self._items:
             self._rows.controls.append(
@@ -237,8 +249,6 @@ class PromoFormDialog(ft.AlertDialog):
                 items,
             )
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

@@ -1,8 +1,9 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import qty
+from src.view.components.error_dialog import show_error
 from src.view.components.save_button import refresh_save_button, save_button
 
 
@@ -40,7 +41,6 @@ class StockAdjustDialog(ft.AlertDialog):
             on_change=lambda e: self._refresh(),
         )
         self._preview = ft.Text("", color=COLORS["accent"])
-        self._error = ft.Text(color=COLORS["error"], visible=False)
         self._button = save_button(lambda e: self._save())
 
         self.title = ft.Text(f"Ajustar stock de {supply.name}", color=COLORS["text"])
@@ -55,7 +55,6 @@ class StockAdjustDialog(ft.AlertDialog):
                     self._mode,
                     self._amount,
                     self._preview,
-                    self._error,
                 ],
                 tight=True,
             ),
@@ -112,9 +111,7 @@ class StockAdjustDialog(ft.AlertDialog):
         try:
             self._on_save(self._supply.id, self._mode.value, self._amount.value)
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()
 
@@ -141,7 +138,6 @@ class SupplySettingsDialog(ft.AlertDialog):
             hint_text=f"En {supply.unit or 'su unidad'}",
             on_change=lambda e: self._refresh(),
         )
-        self._error = ft.Text(color=COLORS["error"], visible=False)
         self._button = save_button(lambda e: self._save())
 
         self.title = ft.Text(f"{supply.name}", color=COLORS["text"])
@@ -155,7 +151,6 @@ class SupplySettingsDialog(ft.AlertDialog):
                     ),
                     self._unit,
                     self._minimum,
-                    self._error,
                 ],
                 tight=True,
             ),
@@ -181,8 +176,6 @@ class SupplySettingsDialog(ft.AlertDialog):
         try:
             self._on_save(self._supply.id, self._unit.value, self._minimum.value)
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

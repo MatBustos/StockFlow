@@ -1,4 +1,3 @@
-from src.utils.formatters import qty
 from dataclasses import dataclass
 
 from src.model.product_model import Catalog
@@ -70,7 +69,9 @@ class SupplyModel:
         return [
             s
             for s in self.supplies
-            if search in normalize_text(s.name) or search in normalize_text(s.code)
+            if search in normalize_text(s.name)
+            or search in normalize_text(s.code)
+            or search in normalize_text(s.category)
         ]
 
     def get_supply(self, supply_id):

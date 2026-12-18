@@ -1,12 +1,14 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import qty
 from src.model.product_model import options_to_specs
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import qty
 from src.view.components.catalog_dialog import CatalogDialog
+from src.view.components.error_dialog import show_error
 from src.view.components.extras_dialog import ExtrasDialog
 from src.view.components.recipe_dialog import RecipeDialog
+from src.view.components.save_button import refresh_save_button, save_button
 
 
 class ProductFormDialog(ft.AlertDialog):
@@ -38,6 +40,7 @@ class ProductFormDialog(ft.AlertDialog):
             value=product.name if product else "",
             color=COLORS["text"],
             hint_text="Ej: Burger Cheese",
+            on_change=lambda e: self._update_button(),
         )
         self._category = ft.Dropdown(
             label="Categoría",
@@ -52,7 +55,7 @@ class ProductFormDialog(ft.AlertDialog):
             icon=ft.Icons.CHECKLIST,
             on_click=lambda e: self._open_extras(),
         )
-        self._error = ft.Text(color=COLORS["error"], visible=False)
+        self._button = save_button(lambda e: self._save())
         self._refresh()
 
         self.title = ft.Text(
@@ -97,7 +100,6 @@ class ProductFormDialog(ft.AlertDialog):
                         spacing=12,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
-                    self._error,
                 ],
                 expand=True,
                 scroll=ft.ScrollMode.AUTO,
@@ -105,12 +107,34 @@ class ProductFormDialog(ft.AlertDialog):
         )
         self.actions = [
             ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
-            ft.FilledButton(
-                "Guardar",
-                style=ft.ButtonStyle(bgcolor=COLORS["primary"], color=COLORS["text"]),
-                on_click=lambda e: self._save(),
-            ),
+            self._button,
         ]
+        self._update_button()
+
+    # ------------------------------------------------------------------
+    # Validación en vivo
+    # ------------------------------------------------------------------
+    def _valid(self):
+        if not (self._name.value or "").strip():
+            return False
+        return self._any_sellable(self._specs)
+
+    def _any_sellable(self, nodes):
+        """Al menos una opción final con precio: si no, no hay nada que vender."""
+        for node in nodes:
+            if node.get("children"):
+                if self._any_sellable(node["children"]):
+                    return True
+            elif str(node.get("price") or "").strip():
+                return True
+        return False
+
+    def _update_button(self):
+        refresh_save_button(self._button, self._valid())
+
+    def _edit_node(self, node, field, value):
+        node[field] = value
+        self._update_button()
 
     # ------------------------------------------------------------------
     # Render
@@ -127,6 +151,7 @@ class ProductFormDialog(ft.AlertDialog):
 
     def _refresh(self):
         self._tree.controls = self._node_rows(self._specs, 0)
+        self._update_button()
         names = [extra.name for extra in self._extras if extra.id in self._extra_ids]
         if not names:
             self._extras_summary.value = "Ninguno"
@@ -154,7 +179,9 @@ class ProductFormDialog(ft.AlertDialog):
                     value=node["name"],
                     expand=True,
                     dense=True,
-                    on_change=lambda e, node=node: node.update(name=e.control.value),
+                    on_change=lambda e, node=node: self._edit_node(
+                        node, "name", e.control.value
+                    ),
                 ),
                 ft.TextField(
                     label="Precio ($)",
@@ -162,7 +189,9 @@ class ProductFormDialog(ft.AlertDialog):
                     width=110,
                     dense=True,
                     visible=is_leaf,
-                    on_change=lambda e, node=node: node.update(price=e.control.value),
+                    on_change=lambda e, node=node: self._edit_node(
+                        node, "price", e.control.value
+                    ),
                 ),
                 ft.IconButton(
                     ft.Icons.SET_MEAL,
@@ -283,8 +312,6 @@ class ProductFormDialog(ft.AlertDialog):
                 sorted(self._extra_ids),
             )
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

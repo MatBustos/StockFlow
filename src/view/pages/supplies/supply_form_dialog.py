@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.view.components.error_dialog import show_error
 from src.utils.exceptions import BusinessError
 from src.view.components.catalog_dialog import CatalogDialog
 from src.view.components.save_button import refresh_save_button, save_button
@@ -41,7 +42,6 @@ class SupplyFormDialog(ft.AlertDialog):
             min_lines=1,
             max_lines=3,
         )
-        self._error = ft.Text(color=COLORS["error"], visible=False)
 
         self.title = ft.Text(
             "Editar Insumo" if supply else "Nuevo Insumo",
@@ -68,7 +68,6 @@ class SupplyFormDialog(ft.AlertDialog):
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     self._description,
-                    self._error,
                 ],
                 tight=True,
             ),
@@ -108,8 +107,6 @@ class SupplyFormDialog(ft.AlertDialog):
                 self._description.value,
             )
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

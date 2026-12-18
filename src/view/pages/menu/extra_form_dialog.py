@@ -1,10 +1,12 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import qty
 from src.view.components.catalog_dialog import CatalogDialog
+from src.view.components.error_dialog import show_error
 from src.view.components.recipe_dialog import RecipeDialog
+from src.view.components.save_button import refresh_save_button, save_button
 
 
 class ExtraFormDialog(ft.AlertDialog):
@@ -22,6 +24,7 @@ class ExtraFormDialog(ft.AlertDialog):
             value=extra.name if extra else "",
             color=COLORS["text"],
             hint_text="Ingrese el nombre del extra",
+            on_change=lambda e: self._update_button(),
         )
         self._category = ft.Dropdown(
             label="Categoría",
@@ -34,9 +37,9 @@ class ExtraFormDialog(ft.AlertDialog):
             value=qty(extra.price) if extra else "",
             color=COLORS["text"],
             hint_text="Ingrese el precio del extra",
+            on_change=lambda e: self._update_button(),
         )
         self._recipe_summary = ft.Text("", color=COLORS["accent"], expand=True)
-        self._error = ft.Text(color=COLORS["error"], visible=False)
 
         self.title = ft.Text(
             "Editar Extra" if extra else "Nuevo Extra",
@@ -68,24 +71,30 @@ class ExtraFormDialog(ft.AlertDialog):
                         spacing=12,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
-                    self._error,
                 ],
                 tight=True,
             ),
         )
+        self._button = save_button(lambda e: self._save())
         self.actions = [
             ft.TextButton(
                 "Cancelar", on_click=lambda e: self.page.pop_dialog()
             ),
-            ft.FilledButton(
-                "Guardar",
-                style=ft.ButtonStyle(
-                    bgcolor=COLORS["primary"], color=COLORS["surface"]
-                ),
-                on_click=lambda e: self._save(),
-            ),
+            self._button,
         ]
         self._refresh()
+        self._update_button()
+
+    def _valid(self):
+        if not (self._name.value or "").strip():
+            return False
+        try:
+            return float(str(self._price.value).replace(",", ".") or 0) >= 0
+        except (TypeError, ValueError):
+            return False
+
+    def _update_button(self):
+        refresh_save_button(self._button, self._valid())
 
     def _open_catalog(self):
         def save(items):
@@ -113,6 +122,7 @@ class ExtraFormDialog(ft.AlertDialog):
     def _refresh(self):
         if not self._recipe:
             self._recipe_summary.value = "Sin receta"
+            self._update_button()
             return
         self._recipe_summary.value = (
             f"{len(self._recipe)} ingrediente{'s' if len(self._recipe) != 1 else ''}"
@@ -142,8 +152,6 @@ class ExtraFormDialog(ft.AlertDialog):
                 self._recipe,
             )
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

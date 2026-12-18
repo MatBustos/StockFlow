@@ -1,9 +1,9 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import money
 from src.model.order_model import CartLine
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import money
 from src.view.components.product_dialog import ProductDialog
 from src.view.components.promo_dialog import PromoDialog
 
@@ -204,9 +204,7 @@ class NewOrderPage(ft.Row):
             self._add_item(product.name, leaf.name, {}, leaf.price)
 
     def _alert(self, message):
-        self.page.show_dialog(
-            ft.SnackBar(ft.Text(message), bgcolor=COLORS["error"])
-        )
+        self.page.show_dialog(ft.SnackBar(ft.Text(message), bgcolor=COLORS["error"]))
 
     def _select_promo(self):
         self.page.show_dialog(

@@ -360,7 +360,12 @@ class ProductModel:
 
     def get_all_products(self, search=""):
         search = normalize_text(search)
-        return [p for p in self.products if search in normalize_text(p.name)]
+        return [
+            p
+            for p in self.products
+            if search in normalize_text(p.name)
+            or search in normalize_text(p.category)
+        ]
 
     def add_product(self, name, category, options, extra_ids):
         name = self._validate_product(name, options, extra_ids)
@@ -399,7 +404,11 @@ class ProductModel:
 
     def get_all_extras(self, search=""):
         search = normalize_text(search)
-        return [e for e in self._extras if search in normalize_text(e.name)]
+        return [
+            e
+            for e in self._extras
+            if search in normalize_text(e.name) or search in normalize_text(e.category)
+        ]
 
     def add_extra(self, name, price, category, recipe):
         name, price = self._validate_extra(name, price)
@@ -435,7 +444,11 @@ class ProductModel:
 
     def get_all_promos(self, search=""):
         search = normalize_text(search)
-        return [p for p in self._promos if search in normalize_text(p.name)]
+        return [
+            p
+            for p in self._promos
+            if search in normalize_text(p.name) or search in normalize_text(p.category)
+        ]
 
     def add_promo(self, name, category, price, items):
         name, price = self._validate_promo(name, price, items)
@@ -662,6 +675,11 @@ class ProductModel:
             else:
                 if (spec.get("price") or 0) < 0:
                     raise BusinessError(f"El precio de '{name}' no puede ser negativo.")
+                if not spec.get("recipe"):
+                    raise BusinessError(
+                        f"'{name}' no tiene receta: no se puede saber de qué está "
+                        "hecha. Agregale ingredientes con el botón de receta."
+                    )
                 self._validate_recipe(spec.get("recipe") or [], name)
 
     def _validate_recipe(self, recipe, name):

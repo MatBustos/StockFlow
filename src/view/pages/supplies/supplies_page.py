@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.view.components.table_header import SortState, header_cell
 from src.view.pages.supplies.supply_form_dialog import SupplyFormDialog
 
 CODE_W = 90
@@ -17,8 +18,9 @@ class SuppliesPage(ft.Column):
     def __init__(self, supply_controller):
         super().__init__(expand=True, spacing=16)
         self._supply_controller = supply_controller
+        self._sort = SortState(self._apply_filters)
         self._search = ft.TextField(
-            label="Buscar",
+            label="Buscar insumo...",
             expand=True,
             color=COLORS["text"],
             on_change=lambda e: self._apply_filters(),
@@ -53,26 +55,42 @@ class SuppliesPage(ft.Column):
         ]
 
     def _header(self):
-        def label(text):
-            return ft.Text(
-                text, size=12, weight=ft.FontWeight.BOLD, color=COLORS["accent"]
-            )
-
         return ft.Container(
             padding=ft.Padding(left=12, top=0, right=12, bottom=0),
             content=ft.Row(
                 [
-                    ft.Container(label("CÓDIGO"), width=CODE_W),
-                    ft.Container(label("INSUMO"), expand=NAME_EXPAND),
-                    ft.Container(label("CATEGORÍA"), expand=CATEGORY_EXPAND),
-                    ft.Container(label("DESCRIPCIÓN"), expand=DESC_EXPAND),
-                    ft.Container(label("ACCIONES"), width=ACTIONS_W),
+                    header_cell("CÓDIGO", "code", self._sort, width=CODE_W),
+                    header_cell("INSUMO", "name", self._sort, expand=NAME_EXPAND),
+                    header_cell(
+                        "CATEGORÍA", "category", self._sort, expand=CATEGORY_EXPAND
+                    ),
+                    header_cell(
+                        "DESCRIPCIÓN", "description", self._sort, expand=DESC_EXPAND
+                    ),
+                    ft.Container(
+                        ft.Text(
+                            "ACCIONES",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLORS["accent"],
+                        ),
+                        width=ACTIONS_W,
+                    ),
                 ]
             ),
         )
 
     def _fill_list(self):
         supplies = self._supply_controller.get_supplies(self._search.value or "")
+        supplies = self._sort.apply(
+            supplies,
+            {
+                "code": lambda s: s.code,
+                "name": lambda s: s.name,
+                "category": lambda s: s.category,
+                "description": lambda s: s.description,
+            },
+        )
         self._list.controls = [self._supply_row(s) for s in supplies]
         self._empty.visible = not supplies
 

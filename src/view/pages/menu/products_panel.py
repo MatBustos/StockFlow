@@ -2,9 +2,10 @@ import flet as ft
 
 from src.config.theme import COLORS
 from src.utils.formatters import money
+from src.view.components.table_header import SortState, header_cell
 from src.view.pages.menu.product_form_dialog import ProductFormDialog
 
-NAME_EXPAND, PRICES_EXPAND = 3, 5
+NAME_EXPAND, CATEGORY_EXPAND, PRICES_EXPAND = 3, 2, 4
 EXTRAS_W, AVAILABLE_W, ACTIONS_W = 80, 100, 100
 
 
@@ -13,6 +14,17 @@ class ProductsPanel(ft.Column):
         super().__init__(expand=True, spacing=16)
         self._controller = menu_controller
         self._extras = menu_controller._product_model.get_all_extras()
+        self._sort = SortState(self._apply_filters)
+        self._category = ft.Dropdown(
+            label="Categoría",
+            value="Todas",
+            width=190,
+            options=[
+                ft.dropdown.Option(c, c)
+                for c in ["Todas", *self._controller.get_categories("productos")]
+            ],
+            on_select=lambda e: self._apply_filters(),
+        )
         self._search = ft.TextField(
             label="Buscar producto...",
             expand=True,
@@ -32,6 +44,7 @@ class ProductsPanel(ft.Column):
             ft.Row(
                 [
                     self._search,
+                    self._category,
                     ft.FilledButton(
                         "Nuevo producto",
                         icon=ft.Icons.ADD,
@@ -49,26 +62,43 @@ class ProductsPanel(ft.Column):
         ]
 
     def _header(self):
-        def label(text):
-            return ft.Text(
-                text, size=12, weight=ft.FontWeight.BOLD, color=COLORS["accent"]
-            )
-
         return ft.Container(
             padding=ft.Padding(left=12, top=0, right=12, bottom=0),
             content=ft.Row(
                 [
-                    ft.Container(label("PRODUCTO"), expand=NAME_EXPAND),
-                    ft.Container(label("PRECIOS"), expand=PRICES_EXPAND),
-                    ft.Container(label("EXTRAS"), width=EXTRAS_W),
-                    ft.Container(label("DISPONIBLE"), width=AVAILABLE_W),
-                    ft.Container(label("ACCIONES"), width=ACTIONS_W),
+                    header_cell("PRODUCTO", "name", self._sort, expand=NAME_EXPAND),
+                    header_cell("CATEGORÍA", "category", self._sort, expand=CATEGORY_EXPAND),
+                    header_cell("PRECIOS", "price", self._sort, expand=PRICES_EXPAND),
+                    header_cell("EXTRAS", "extras", self._sort, width=EXTRAS_W),
+                    header_cell(
+                        "DISPONIBLE", "available", self._sort, width=AVAILABLE_W
+                    ),
+                    ft.Container(
+                        ft.Text(
+                            "ACCIONES",
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLORS["accent"],
+                        ),
+                        width=ACTIONS_W,
+                    ),
                 ]
             ),
         )
 
     def _fill_list(self):
         products = self._controller.get_products(self._search.value or "")
+        if self._category.value and self._category.value != "Todas":
+            products = [p for p in products if p.category == self._category.value]
+        products = self._sort.apply(
+            products,
+            {
+                "name": lambda p: p.name, "category": lambda p: p.category,
+                "price": lambda p: p.min_price,
+                "extras": lambda p: len(p.extra_ids),
+                "available": lambda p: p.available,
+            },
+        )
         self._list.controls = [self._product_row(p) for p in products]
         self._empty.visible = not products
 
@@ -98,6 +128,10 @@ class ProductsPanel(ft.Column):
                             color=COLORS["text"],
                         ),
                         expand=NAME_EXPAND,
+                    ),
+                    ft.Container(
+                        ft.Text(product.category or "—", color=COLORS["accent"]),
+                        expand=CATEGORY_EXPAND,
                     ),
                     ft.Container(
                         ft.Text(self._prices_text(product), color=COLORS["accent"]),

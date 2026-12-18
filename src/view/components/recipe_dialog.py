@@ -1,9 +1,11 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import qty
 from src.utils.text import normalize_text
+from src.view.components.error_dialog import show_error
+from src.view.components.save_button import refresh_save_button, save_button
 
 
 class RecipeDialog(ft.AlertDialog):
@@ -43,28 +45,22 @@ class RecipeDialog(ft.AlertDialog):
         )
         self._count = ft.Text("", color=COLORS["accent"])
         self._rows = ft.Column(expand=True, spacing=2, scroll=ft.ScrollMode.AUTO)
-        self._error = ft.Text(color=COLORS["error"], visible=False)
+        self._button = save_button(lambda e: self._save())
         self._refresh()
 
-        self.title = ft.Text(
-            f"Receta de '{node.get('name', '')}'", color=COLORS["text"]
-        )
+        self.title = ft.Text("Receta", color=COLORS["text"])
         self.content = ft.Container(
             width=540,
             height=520,
             content=ft.Column(
-                [self._search, self._count, self._rows, self._error],
+                [self._search, self._count, self._rows],
                 spacing=8,
             ),
         )
         self.actions = [
             ft.TextButton("Ninguno", on_click=lambda e: self._clear()),
             ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
-            ft.FilledButton(
-                "Guardar",
-                style=ft.ButtonStyle(bgcolor=COLORS["primary"], color=COLORS["text"]),
-                on_click=lambda e: self._save(),
-            ),
+            self._button,
         ]
 
     # ------------------------------------------------------------------
@@ -86,7 +82,23 @@ class RecipeDialog(ft.AlertDialog):
             or search in normalize_text(getattr(s, "category", "") or "")
         ]
 
+    def _valid(self):
+        """Al menos un ingrediente con cantidad numérica mayor a cero."""
+        if self._kept:
+            return True
+        for text in self._selected.values():
+            try:
+                if float(str(text).replace(",", ".")) > 0:
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
+    def _update_button(self):
+        refresh_save_button(self._button, self._valid())
+
     def _refresh(self):
+        self._update_button()
         self._quantity_fields = {}
         controls = []
         by_category = {}
@@ -164,15 +176,16 @@ class RecipeDialog(ft.AlertDialog):
             if not checked:
                 field.value = ""
         self._update_count()
+        self._update_button()
         self.update()
 
     def _change_quantity(self, supply, value):
         self._selected[supply.id] = value
+        self._update_button()
 
     def _clear(self):
         self._selected.clear()
         self._kept.clear()
-        self._error.visible = False
         self._refresh()
         self.update()
 
@@ -198,8 +211,6 @@ class RecipeDialog(ft.AlertDialog):
             recipe.extend(dict(item) for item in self._kept)
             self._on_save(recipe)
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

@@ -1,9 +1,9 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import money
 from src.model.order_model import STATUSES
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import money
 
 
 class OrderPage(ft.Row):
@@ -18,7 +18,7 @@ class OrderPage(ft.Row):
     def _build_page(self):
         self._search = ft.TextField(
             hint_text="Buscar por cliente o ID...",
-            label="Buscar",
+            label="Buscar pedido...",
             expand=True,
             color=COLORS["text"],
             on_change=lambda e: self._apply_filters(),

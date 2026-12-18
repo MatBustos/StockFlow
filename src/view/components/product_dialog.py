@@ -1,8 +1,8 @@
 import flet as ft
 
 from src.config.theme import COLORS
-from src.utils.formatters import money
 from src.utils.exceptions import BusinessError
+from src.utils.formatters import money
 
 
 class ProductDialog(ft.AlertDialog):

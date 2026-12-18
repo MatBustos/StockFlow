@@ -2,6 +2,8 @@ import flet as ft
 
 from src.config.theme import COLORS
 from src.utils.exceptions import BusinessError
+from src.view.components.error_dialog import show_error
+from src.view.components.save_button import refresh_save_button, save_button
 
 
 class CatalogDialog(ft.AlertDialog):
@@ -17,7 +19,7 @@ class CatalogDialog(ft.AlertDialog):
         self._items = list(items)
 
         self._rows = ft.Column(tight=True, spacing=4)
-        self._error = ft.Text(color=COLORS["error"], visible=False)
+        self._button = save_button(lambda e: self._save())
         self._refresh()
 
         self.title = ft.Text(title, color=COLORS["text"])
@@ -28,27 +30,27 @@ class CatalogDialog(ft.AlertDialog):
                 [
                     self._rows,
                     ft.TextButton(
-                        " Agregar categoría",
-                        icon=ft.Icons.ADD,
+                        "Agregar categoría",
+                        icon=ft.Icons.ADD_CIRCLE,
                         on_click=lambda e: self._add_row(),
                     ),
-                    self._error,
                 ],
                 spacing=8,
             ),
         )
         self.actions = [
             ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
-            ft.FilledButton(
-                "Guardar",
-                style=ft.ButtonStyle(
-                    bgcolor=COLORS["primary"], color=COLORS["text"]
-                ),
-                on_click=lambda e: self._save(),
-            ),
+            self._button,
         ]
 
+    def _valid(self):
+        return bool(self._items) and all(str(i or "").strip() for i in self._items)
+
+    def _update_button(self):
+        refresh_save_button(self._button, self._valid())
+
     def _refresh(self):
+        self._update_button()
         self._rows.controls = [self._row(index) for index in range(len(self._items))]
         if not self._items:
             self._rows.controls.append(
@@ -90,13 +92,12 @@ class CatalogDialog(ft.AlertDialog):
 
     def _change(self, index, value):
         self._items[index] = value
+        self._update_button()
 
     def _save(self):
         try:
             self._on_save(self._items)
         except BusinessError as err:
-            self._error.value = str(err)
-            self._error.visible = True
-            self.update()
+            show_error(self.page, str(err))
             return
         self.page.pop_dialog()

@@ -24,7 +24,7 @@ class InventoryPage(ft.Column):
         self._inventory_controller = inventory_controller
         self._filter = "Todos"
         self._search = ft.TextField(
-            label="Buscar",
+            label="Buscar insumo...",
             expand=True,
             color=COLORS["text"],
             on_change=lambda e: self._apply_filters(),

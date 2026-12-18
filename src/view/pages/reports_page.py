@@ -10,7 +10,9 @@ class ReportsPage(ft.Column):
         super().__init__(expand=True, spacing=16)
 
         self.controls = [
-            ft.Text("Informes", size=24, weight=ft.FontWeight.BOLD, color=COLORS["text"]),
+            ft.Text(
+                "Informes", size=24, weight=ft.FontWeight.BOLD, color=COLORS["text"]
+            ),
             ft.Container(
                 padding=32,
                 border_radius=12,
