@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.view.pages.menu.promo_form_dialog import PromoFormDialog
 
 NAME_EXPAND, ITEMS_EXPAND = 3, 5
@@ -101,7 +102,7 @@ class PromosPanel(ft.Column):
                         expand=ITEMS_EXPAND,
                     ),
                     ft.Container(
-                        ft.Text(f"${promo.price:,.0f}", color=COLORS["text"]),
+                        ft.Text(money(promo.price), color=COLORS["text"]),
                         width=PRICE_W,
                     ),
                     ft.Container(

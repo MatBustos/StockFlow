@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 
 
 class PromoDialog(ft.AlertDialog):
@@ -71,12 +72,12 @@ class PromoDialog(ft.AlertDialog):
                     ft.Row(
                         [
                             ft.Text(
-                                f"antes ${before:,.0f}",
+                                f"antes {money(before)}",
                                 size=13,
                                 color=COLORS["accent"],
                             ),
                             ft.Text(
-                                f"${promo.price:,.0f}",
+                                money(promo.price),
                                 size=18,
                                 weight=ft.FontWeight.BOLD,
                                 color=COLORS["text"],

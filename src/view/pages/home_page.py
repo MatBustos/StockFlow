@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.view.components.stat_card import StatCard
 
 
@@ -36,7 +37,7 @@ class HomePage(ft.Column):
                     ),
                     StatCard(
                         "Ingresos del mes",
-                        f"${income_month:.2f}",
+                        money(income_month),
                         ft.Icons.ATTACH_MONEY,
                         COLORS["accent"],
                     ),
@@ -53,7 +54,7 @@ class HomePage(ft.Column):
                 controls=[
                     self._section(
                         "Últimos pedidos",
-                        [f"#{n}  {d}  ${t:.2f}" for n, d, t in last_orders],
+                        [f"#{n}  {d}  {money(t)}" for n, d, t in last_orders],
                         "Todavía no hay pedidos",
                         expand=2,
                     ),

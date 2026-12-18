@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.model.product_model import ProductModel
 from src.utils.exceptions import BusinessError
 from src.view.components.catalog_dialog import CatalogDialog
@@ -33,7 +34,7 @@ class PromoFormDialog(ft.AlertDialog):
         )
         self._price = ft.TextField(
             label="Precio de la promo ($)",
-            value=f"{promo.price:g}" if promo else "",
+            value=qty(promo.price) if promo else "",
             color=COLORS["text"],
         )
         self._rows = ft.Column(tight=True, spacing=4)
@@ -100,13 +101,6 @@ class PromoFormDialog(ft.AlertDialog):
                 ft.Text("Sin productos todavía", color=COLORS["accent"])
             )
 
-    @staticmethod
-    def _qty_text(value):
-        try:
-            return f"{float(value):g}"
-        except (TypeError, ValueError):
-            return str(value or "")
-
     def _row(self, index):
         item = self._items[index]
         product = self._find_product(item.get("product_id"))
@@ -135,7 +129,7 @@ class PromoFormDialog(ft.AlertDialog):
                 ),
                 ft.TextField(
                     label="Cant.",
-                    value=self._qty_text(item.get("quantity") or 1),
+                    value=qty(item.get("quantity") or 1),
                     width=80,
                     dense=True,
                     on_change=lambda e, index=index: self._change_quantity(

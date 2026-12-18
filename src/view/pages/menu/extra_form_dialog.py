@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
 from src.view.components.catalog_dialog import CatalogDialog
 from src.view.components.recipe_dialog import RecipeDialog
@@ -30,7 +31,7 @@ class ExtraFormDialog(ft.AlertDialog):
         )
         self._price = ft.TextField(
             label="Precio ($) — 0 = PRECIO ESPECIAL",
-            value=f"{extra.price:g}" if extra else "",
+            value=qty(extra.price) if extra else "",
             color=COLORS["text"],
             hint_text="Ingrese el precio del extra",
         )

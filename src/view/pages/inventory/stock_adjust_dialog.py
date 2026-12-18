@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
 from src.view.components.save_button import refresh_save_button, save_button
 
@@ -48,7 +49,7 @@ class StockAdjustDialog(ft.AlertDialog):
             content=ft.Column(
                 [
                     ft.Text(
-                        f"Ahora: {supply.stock:g} {supply.unit}",
+                        f"Ahora: {qty(supply.stock)} {supply.unit}",
                         color=COLORS["accent"],
                     ),
                     self._mode,
@@ -97,14 +98,14 @@ class StockAdjustDialog(ft.AlertDialog):
             amount = self._read_amount()
             if self._mode.value == "merma" and amount is not None:
                 self._preview.value = (
-                    f"La merma supera el stock ({self._supply.stock:g} "
+                    f"La merma supera el stock ({qty(self._supply.stock)} "
                     f"{self._supply.unit})"
                 )
                 self._preview.color = COLORS["error"]
             else:
                 self._preview.value = ""
         else:
-            self._preview.value = f"Quedará: {result:g} {self._supply.unit}"
+            self._preview.value = f"Quedará: {qty(result)} {self._supply.unit}"
             self._preview.color = COLORS["accent"]
 
     def _save(self):
@@ -135,7 +136,7 @@ class SupplySettingsDialog(ft.AlertDialog):
         )
         self._minimum = ft.TextField(
             label="Stock mínimo",
-            value=f"{supply.minimum:g}",
+            value=qty(supply.minimum),
             color=COLORS["text"],
             hint_text=f"En {supply.unit or 'su unidad'}",
             on_change=lambda e: self._refresh(),
@@ -149,7 +150,7 @@ class SupplySettingsDialog(ft.AlertDialog):
             content=ft.Column(
                 [
                     ft.Text(
-                        f"Stock actual: {supply.stock:g} {supply.unit}",
+                        f"Stock actual: {qty(supply.stock)} {supply.unit}",
                         color=COLORS["accent"],
                     ),
                     self._unit,

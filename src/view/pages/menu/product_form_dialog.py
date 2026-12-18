@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.model.product_model import options_to_specs
 from src.utils.exceptions import BusinessError
 from src.view.components.catalog_dialog import CatalogDialog
@@ -121,7 +122,7 @@ class ProductFormDialog(ft.AlertDialog):
     @staticmethod
     def _prices_to_text(nodes):
         for node in nodes:
-            node["price"] = f"{node['price']:g}" if node["price"] else ""
+            node["price"] = qty(node["price"]) if node["price"] else ""
             ProductFormDialog._prices_to_text(node["children"])
 
     def _refresh(self):

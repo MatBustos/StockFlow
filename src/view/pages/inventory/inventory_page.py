@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.view.pages.inventory.stock_adjust_dialog import (
     StockAdjustDialog,
     SupplySettingsDialog,
@@ -140,11 +141,11 @@ class InventoryPage(ft.Column):
                         expand=UNIT_EXPAND,
                     ),
                     ft.Container(
-                        ft.Text(f"{supply.stock:g}", color=COLORS["text"]),
+                        ft.Text(qty(supply.stock), color=COLORS["text"]),
                         width=STOCK_W,
                     ),
                     ft.Container(
-                        ft.Text(f"{supply.minimum:g}", color=COLORS["text"]),
+                        ft.Text(qty(supply.minimum), color=COLORS["text"]),
                         width=MIN_W,
                     ),
                     ft.Container(

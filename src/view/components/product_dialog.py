@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.utils.exceptions import BusinessError
 
 
@@ -92,7 +93,7 @@ class ProductDialog(ft.AlertDialog):
             self._body.controls += self._extras_rows()
             self._add_button.visible = True
         self._body.controls.append(self._error)
-        self._add_button.content = f"Agregar ${self._unit_price():,.0f}"
+        self._add_button.content = f"Agregar {money(self._unit_price())}"
 
     def _breadcrumb(self):
         steps = [n.name for n in self._path] + ([self._leaf.name] if self._leaf else [])
@@ -140,7 +141,7 @@ class ProductDialog(ft.AlertDialog):
             )
             icon = ft.Icons.LUNCH_DINING
         elif is_leaf:
-            pill = f"${option.price:,.0f}"
+            pill = money(option.price)
             pill_bg, pill_fg = COLORS["primary"], COLORS["text"]
             icon = ft.Icons.LUNCH_DINING
         else:
@@ -223,7 +224,7 @@ class ProductDialog(ft.AlertDialog):
 
     def _extra_row(self, extra):
         available, problems = self._availability(extra)
-        price = "PRECIO ESPECIAL" if extra.price == 0 else f"${extra.price:,.0f}"
+        price = "PRECIO ESPECIAL" if extra.price == 0 else money(extra.price)
         text = (
             f"{extra.name} ({price})"
             if available

@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.model.order_model import CartLine
 from src.utils.exceptions import BusinessError
 from src.view.components.product_dialog import ProductDialog
@@ -130,13 +131,13 @@ class NewOrderPage(ft.Row):
             )
         elif len(leaves) > 1:
             label, pill_bg, pill_fg = (
-                f"Desde ${price:,.0f}",
+                f"Desde {money(price)}",
                 COLORS["primary"],
                 COLORS["text"],
             )
         else:
             label, pill_bg, pill_fg = (
-                f"${price:,.0f}",
+                money(price),
                 COLORS["primary"],
                 COLORS["text"],
             )
@@ -287,7 +288,7 @@ class NewOrderPage(ft.Row):
                             on_click=lambda e: self._change_quantity(key, 1),
                         ),
                         ft.Text(
-                            f"${line.total_price:,.0f}",
+                            money(line.total_price),
                             color=COLORS["text"],
                         ),
                     ]
@@ -301,7 +302,7 @@ class NewOrderPage(ft.Row):
             self._line_item(key, line) for key, line in self._cart.items()
         ]
         total = sum(line.total_price for line in self._cart.values())
-        self._total.value = f"Total: ${total:,.0f}"
+        self._total.value = f"Total: {money(total)}"
         self._button_confirm.disabled = not self._cart
 
     # ------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.utils.text import normalize_text
 
 
@@ -70,7 +71,7 @@ class ExtrasDialog(ft.AlertDialog):
             )
             controls.extend(
                 ft.Checkbox(
-                    label=f"{extra.name}  ${extra.price:,.0f}",
+                    label=f"{extra.name}  {money(extra.price)}",
                     value=extra.id in self._selected,
                     on_change=lambda e, extra=extra: self._toggle(
                         extra, e.control.value

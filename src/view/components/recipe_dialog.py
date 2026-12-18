@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import qty
 from src.utils.exceptions import BusinessError
 from src.utils.text import normalize_text
 
@@ -21,7 +22,7 @@ class RecipeDialog(ft.AlertDialog):
         known = {s.id for s in supplies}
         # {supply_id: texto de la cantidad} de los insumos tildados
         self._selected = {
-            item["supply_id"]: self._qty_text(item.get("quantity"))
+            item["supply_id"]: qty(item.get("quantity"))
             for item in node.get("recipe") or []
             if item.get("supply_id") in known
         }

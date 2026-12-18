@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.view.pages.menu.extra_form_dialog import ExtraFormDialog
 
 NAME_EXPAND, PRICE_W, AVAILABLE_W, ACTIONS_W = 4, 120, 100, 100
@@ -91,7 +92,7 @@ class ExtrasPanel(ft.Column):
                         expand=NAME_EXPAND,
                     ),
                     ft.Container(
-                        ft.Text(f"${extra.price:,.0f}", color=COLORS["accent"]),
+                        ft.Text(money(extra.price), color=COLORS["accent"]),
                         width=PRICE_W,
                     ),
                     ft.Container(

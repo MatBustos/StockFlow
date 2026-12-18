@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.view.pages.menu.product_form_dialog import ProductFormDialog
 
 NAME_EXPAND, PRICES_EXPAND = 3, 5
@@ -79,8 +80,8 @@ class ProductsPanel(ft.Column):
     def _prices_text(product):
         leaves = product.leaves
         if len(leaves) == 1:
-            return f"${leaves[0].price:,.0f}"
-        return f"desde ${product.min_price:,.0f}   ·   {len(leaves)} versiones"
+            return money(leaves[0].price)
+        return f"desde {money(product.min_price)}   ·   {len(leaves)} versiones"
 
     def _product_row(self, product):
         return ft.Container(

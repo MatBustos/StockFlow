@@ -1,6 +1,7 @@
 import flet as ft
 
 from src.config.theme import COLORS
+from src.utils.formatters import money
 from src.model.order_model import STATUSES
 from src.utils.exceptions import BusinessError
 
@@ -133,7 +134,7 @@ class OrderPage(ft.Row):
                     ),
                     ft.Text(order.client, expand=True, color=COLORS["text"]),
                     ft.Text(order.date, color=COLORS["accent"]),
-                    ft.Text(f"${order.total_price:.2f}", color=COLORS["text"]),
+                    ft.Text(money(order.total_price), color=COLORS["text"]),
                     ft.Text(order.status, color=COLORS["accent"]),
                 ],
                 spacing=16,
@@ -155,7 +156,7 @@ class OrderPage(ft.Row):
             variant = f" {line.variant}" if line.variant else ""
             self._detail.controls.append(
                 ft.Text(
-                    f"{line.quantity}x {line.name}{variant}  ${line.total_price:.2f}",
+                    f"{line.quantity}x {line.name}{variant}  {money(line.total_price)}",
                     color=COLORS["text"],
                 )
             )
@@ -169,7 +170,7 @@ class OrderPage(ft.Row):
         self._detail.controls += [
             ft.Text(f"Notas: {order.notes or '-'}", color=COLORS["text"]),
             ft.Text(
-                f"Total: ${order.total_price:.2f}",
+                f"Total: {money(order.total_price)}",
                 size=20,
                 weight=ft.FontWeight.BOLD,
                 color=COLORS["text"],

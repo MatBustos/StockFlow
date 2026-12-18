@@ -1,3 +1,4 @@
+from src.utils.formatters import qty
 from dataclasses import dataclass
 
 from src.model.product_model import Catalog
@@ -141,7 +142,7 @@ class SupplyModel:
             if amount > supply.stock:
                 raise BusinessError(
                     f"La merma supera el stock de '{supply.name}' "
-                    f"({supply.stock:g} {supply.unit})."
+                    f"({qty(supply.stock)} {supply.unit})."
                 )
             supply.stock -= amount
         elif mode == "ajuste":
