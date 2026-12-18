@@ -2,22 +2,46 @@ import flet as ft
 
 from src.config.theme import COLORS
 from src.utils.exceptions import BusinessError
+from src.utils.text import normalize_text
 
 
 class RecipeDialog(ft.AlertDialog):
     """Edita la receta de una opción final: qué insumos la componen y cuánto.
 
     Ej: 'Grand / Doble' = 300 g de carne + 1 pan + 60 g de cheddar + 20 g de lechuga.
+
+    Mismo estilo que ExtrasDialog: buscador, insumos agrupados por categoría,
+    un tick para elegir, y a la derecha la cantidad con su unidad.
     """
 
     def __init__(self, supplies, node, on_save):
         super().__init__(modal=True, bgcolor=COLORS["surface"])
         self._supplies = supplies
-        self._node = node
         self._on_save = on_save
-        self._recipe = [dict(item) for item in node.get("recipe") or []]
+        known = {s.id for s in supplies}
+        # {supply_id: texto de la cantidad} de los insumos tildados
+        self._selected = {
+            item["supply_id"]: self._qty_text(item.get("quantity"))
+            for item in node.get("recipe") or []
+            if item.get("supply_id") in known
+        }
+        # Ingredientes de insumos que ya no están en la lista (ej: inhabilitados):
+        # no se muestran, pero se conservan para no perder la receta al guardar.
+        self._kept = [
+            dict(item)
+            for item in node.get("recipe") or []
+            if item.get("supply_id") not in known
+        ]
+        self._quantity_fields = {}  # {supply_id: TextField} de las filas visibles
 
-        self._rows = ft.Column(expand=True, spacing=4)
+        self._search = ft.TextField(
+            label="Buscar insumo...",
+            color=COLORS["text"],
+            prefix_icon=ft.Icons.SEARCH,
+            on_change=lambda e: self._on_search(),
+        )
+        self._count = ft.Text("", color=COLORS["accent"])
+        self._rows = ft.Column(expand=True, spacing=2, scroll=ft.ScrollMode.AUTO)
         self._error = ft.Text(color=COLORS["error"], visible=False)
         self._refresh()
 
@@ -25,23 +49,15 @@ class RecipeDialog(ft.AlertDialog):
             f"Receta de '{node.get('name', '')}'", color=COLORS["text"]
         )
         self.content = ft.Container(
-            height=520,
             width=540,
+            height=520,
             content=ft.Column(
-                [
-                    self._rows,
-                    ft.TextButton(
-                        "Agregar ingrediente",
-                        icon=ft.Icons.ADD_CIRCLE_ROUNDED,
-                        on_click=lambda e: self._add_row(),
-                    ),
-                    self._error,
-                ],
-                expand=True,
-                scroll=ft.ScrollMode.AUTO,
+                [self._search, self._count, self._rows, self._error],
+                spacing=8,
             ),
         )
         self.actions = [
+            ft.TextButton("Ninguno", on_click=lambda e: self._clear()),
             ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
             ft.FilledButton(
                 "Guardar",
@@ -53,84 +69,111 @@ class RecipeDialog(ft.AlertDialog):
     # ------------------------------------------------------------------
     # Render
     # ------------------------------------------------------------------
-    def _refresh(self):
-        self._rows.controls = [self._row(index) for index in range(len(self._recipe))]
-
     @staticmethod
     def _qty_text(value):
         try:
-            return f"{float(value):g}"
+            return f"{float(value):.10g}"
         except (TypeError, ValueError):
             return str(value or "")
 
-    def _row(self, index):
-        item = self._recipe[index]
-        supply = self._find(item.get("supply_id"))
+    def _filtered(self):
+        search = normalize_text(self._search.value or "")
+        return [
+            s
+            for s in self._supplies
+            if search in normalize_text(s.name)
+            or search in normalize_text(getattr(s, "category", "") or "")
+        ]
+
+    def _refresh(self):
+        self._quantity_fields = {}
+        controls = []
+        by_category = {}
+        for supply in self._filtered():
+            by_category.setdefault(supply.category or "Otros", []).append(supply)
+        for category, items in by_category.items():
+            controls.append(
+                ft.Text(
+                    category.upper(),
+                    size=11,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLORS["accent"],
+                )
+            )
+            controls.extend(self._row(supply) for supply in items)
+        if not controls:
+            controls.append(ft.Text("Sin resultados", color=COLORS["accent"]))
+        self._rows.controls = controls
+        self._update_count()
+
+    def _row(self, supply):
+        checked = supply.id in self._selected
+        field = ft.TextField(
+            value=self._selected.get(supply.id, ""),
+            hint_text="Cantidad",
+            width=110,
+            dense=True,
+            color=COLORS["text"],
+            disabled=not checked,
+            on_change=lambda e, supply=supply: self._change_quantity(
+                supply, e.control.value
+            ),
+        )
+        self._quantity_fields[supply.id] = field
         return ft.Row(
             [
-                ft.Dropdown(
-                    label="Insumo",
-                    value=str(item.get("supply_id")) if supply else None,
-                    options=[
-                        ft.dropdown.Option(str(s.id), s.name) for s in self._supplies
-                    ],
+                ft.Container(
+                    ft.Checkbox(
+                        label=supply.name,
+                        value=checked,
+                        on_change=lambda e, supply=supply: self._toggle(
+                            supply, e.control.value
+                        ),
+                    ),
                     expand=True,
-                    on_select=lambda e, index=index: self._change_supply(
-                        index, e.control.value
-                    ),
                 ),
-                ft.TextField(
-                    label="Cantidad",
-                    value=self._qty_text(item.get("quantity")),
-                    width=110,
-                    dense=True,
-                    on_change=lambda e, index=index: self._change_quantity(
-                        index, e.control.value
-                    ),
-                ),
-                ft.Text(
-                    supply.unit if supply else "",
-                    width=70,
-                    color=COLORS["accent"],
-                ),
-                ft.IconButton(
-                    ft.Icons.DELETE,
-                    icon_size=18,
-                    icon_color=COLORS["error"],
-                    on_click=lambda e, index=index: self._remove_row(index),
-                ),
+                field,
+                ft.Text(supply.unit, width=60, color=COLORS["accent"]),
             ],
             spacing=6,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
 
-    def _find(self, supply_id):
-        for supply in self._supplies:
-            if supply.id == supply_id:
-                return supply
-        return None
+    def _update_count(self):
+        total = len(self._selected) + len(self._kept)
+        self._count.value = (
+            "Ningún ingrediente" if total == 0 else f"{total} ingredientes"
+        )
 
     # ------------------------------------------------------------------
     # Edición
     # ------------------------------------------------------------------
-    def _add_row(self):
-        first = self._supplies[0] if self._supplies else None
-        self._recipe.append({"supply_id": first.id if first else None, "quantity": ""})
+    def _on_search(self):
         self._refresh()
         self.update()
 
-    def _remove_row(self, index):
-        self._recipe.pop(index)
-        self._refresh()
+    def _toggle(self, supply, checked):
+        if checked:
+            self._selected.setdefault(supply.id, "")
+        else:
+            self._selected.pop(supply.id, None)
+        field = self._quantity_fields.get(supply.id)
+        if field is not None:
+            field.disabled = not checked
+            if not checked:
+                field.value = ""
+        self._update_count()
         self.update()
 
-    def _change_supply(self, index, value):
-        self._recipe[index]["supply_id"] = int(value) if value else None
+    def _change_quantity(self, supply, value):
+        self._selected[supply.id] = value
+
+    def _clear(self):
+        self._selected.clear()
+        self._kept.clear()
+        self._error.visible = False
         self._refresh()
         self.update()
-
-    def _change_quantity(self, index, value):
-        self._recipe[index]["quantity"] = value
 
     # ------------------------------------------------------------------
     # Guardado
@@ -138,12 +181,20 @@ class RecipeDialog(ft.AlertDialog):
     def _save(self):
         try:
             recipe = []
-            for item in self._recipe:
+            names = {s.id: s.name for s in self._supplies}
+            for supply_id, text in self._selected.items():
                 try:
-                    quantity = float(str(item["quantity"]).replace(",", "."))
-                except (KeyError, ValueError):
-                    raise BusinessError("Todas las cantidades deben ser números.")
-                recipe.append({"supply_id": item["supply_id"], "quantity": quantity})
+                    quantity = float(str(text).replace(",", "."))
+                except ValueError:
+                    raise BusinessError(
+                        f"Escribí la cantidad de '{names[supply_id]}' (un número)."
+                    )
+                if quantity <= 0:
+                    raise BusinessError(
+                        f"La cantidad de '{names[supply_id]}' debe ser mayor a cero."
+                    )
+                recipe.append({"supply_id": supply_id, "quantity": quantity})
+            recipe.extend(dict(item) for item in self._kept)
             self._on_save(recipe)
         except BusinessError as err:
             self._error.value = str(err)

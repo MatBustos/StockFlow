@@ -17,7 +17,7 @@ def main(page: ft.Page):
     supply_model = SupplyModel()
     product_model = ProductModel(supply_model)
     order_model = OrderModel()
-    home_controller = HomeController(order_model, product_model)
+    home_controller = HomeController(order_model, product_model, supply_model)
     order_controller = OrderController(order_model, product_model)
     menu_controller = MenuController(product_model)
     supply_controller = SupplyController(supply_model)
